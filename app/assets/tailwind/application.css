@@ -127,7 +127,10 @@
 }
 
 @layer base {
-  html { @apply antialiased; color-scheme: light; }
+  /* Pinch and double-tap zoom are off, as in a native app; the document
+     viewers have their own zoom controls. The viewport meta does this on
+     Android, but iOS Safari ignores it and only honours touch-action. */
+  html { @apply antialiased; color-scheme: light; touch-action: pan-x pan-y; }
   html.dark { color-scheme: dark; }
   * { @apply border-border outline-ring/50; }
   body {
