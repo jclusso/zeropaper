@@ -69,7 +69,7 @@ gem "httpx", "~> 1.9"
 gem "roo", "~> 3.0"
 gem "docx", "~> 0.13"
 gem "rubyzip", "~> 3.7"
-gem "commonmarker", "~> 2.10"
+gem "commonmarker", "~> 3.0"
 
 group :test do
   gem "vcr", "~> 6.4"
