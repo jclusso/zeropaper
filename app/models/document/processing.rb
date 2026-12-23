@@ -241,7 +241,9 @@ module Document::Processing
       return "All pages upright" if rotations.empty?
 
       Dir.mktmpdir do |dir|
-        output = File.join(dir, "upright#{File.extname(path)}")
+        # Vips picks the format to write from the extension, and the working
+        # copy has none when the upload's name does not match its type.
+        output = File.join(dir, "upright.#{content_type.split("/").last}")
         if pdf?
           Pdf.rotate_pages(path, rotations, output)
         else
