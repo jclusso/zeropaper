@@ -31,9 +31,8 @@ module Metadata
     def apply
       @outbound = Outbound.for(@document)
       response = @outbound
-        .chat(:extraction)
+        .chat(:extraction, schema: SCHEMA)
         .with_instructions(instructions)
-        .with_schema(SCHEMA)
         .ask(prompt)
       @document.apply_for_current_run { apply_details(response) }
     end

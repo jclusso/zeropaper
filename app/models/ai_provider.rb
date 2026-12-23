@@ -96,8 +96,12 @@ class AIProvider < ApplicationRecord
     end
   end
 
-  def chat(model:, timeout: nil)
-    context(timeout: timeout).chat(model: model, provider: ruby_llm_provider, assume_model_exists: !registry_knows?(model))
+  # Takes the schema an answer must follow here, because DeepSeek enforces one
+  # only through its Responses API and the API is chosen with the chat.
+  def chat(model:, timeout: nil, schema: nil)
+    protocol = :responses if schema && kind == "deepseek"
+    chat = context(timeout: timeout).chat(model: model, provider: ruby_llm_provider, protocol: protocol, assume_model_exists: !registry_knows?(model))
+    schema ? chat.with_schema(schema) : chat
   end
 
   # Builds the RubyLLM provider for this one call and yields it before the
