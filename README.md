@@ -227,9 +227,11 @@ GitHub Pages serves it with **Deploy from a branch**, branch `master`, folder `/
 
 ### Worktrees
 
-A git worktree gets its own databases, named after its folder, so worktrees never share data with each other or the main checkout. `bin/dev` sets a new worktree up on its first run: it links `tmp/local_secret.txt` and `storage/models` from the main checkout, copies the stored files, copies the main checkout's development database and runs this branch's migrations. Each worktree is served on its own port at `http://<folder>.localhost`, so its session cookie stays separate. `bin/dev` prints the address when it starts.
+The [offshoot](https://github.com/jclusso/offshoot) gem gives each git worktree its own development and test databases, `storage` folder and port, so several can run at once. The first `bin/setup` or `bin/dev` in a worktree copies the main checkout's development database and `storage` into it and runs the branch's migrations. `bin/dev` prints the address when it starts. Each worktree's session cookie has its own name, so signing in to one does not sign you out of another.
 
 ```sh
-bin/worktree reset   # copy the main checkout's database and files again
-bin/worktree drop    # drop this worktree's databases before removing it
+bin/rails worktree:clone   # copy the main checkout's database and files again
+bin/rails worktree:prune   # drop the databases of deleted worktrees
 ```
+
+`bin/dev` and `bin/rails db:prepare` also drop the databases of deleted worktrees.

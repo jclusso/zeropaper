@@ -1,7 +1,5 @@
-# A git worktree gets its own databases, named after its folder. bin/worktree
-# copies the main checkout's development database into it.
-<% worktree = Rails.root.join(".git").file? ? "_#{Rails.root.basename.to_s.gsub(/\W/, "_")[0, 30]}" : "" %>
-
+# Each git worktree has its own databases. The offshoot gem sets the suffix,
+# which is empty in the main checkout.
 default: &default
   adapter: postgresql
   encoding: unicode
@@ -10,11 +8,11 @@ default: &default
 
 development:
   <<: *default
-  database: zeropaper_development<%= worktree %>
+  database: zeropaper_development<%= ENV["OFFSHOOT_SUFFIX"] %>
 
 test:
   <<: *default
-  database: zeropaper_test<%= worktree %>
+  database: zeropaper_test<%= ENV["OFFSHOOT_SUFFIX"] %>
 
 production:
   <<: *default
