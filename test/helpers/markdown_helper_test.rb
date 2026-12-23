@@ -25,6 +25,12 @@ class MarkdownHelperTest < ActionView::TestCase
     refute_includes html, "javascript:"
   end
 
+  test "a code block's language cannot set CSS classes" do
+    html = render_markdown("```ruby\ffixed\finset-0\nputs 1\n```")
+
+    assert_dom_equal "<pre><code>puts 1\n</code></pre>", html
+  end
+
   test "OCR page text drops images and keeps tables" do
     document = Document.new(text_source: "docling")
     html = page_text(document, "| Item | Amount |\n| --- | --- |\n| Power | $87.40 |\n\n![Scanned signature](https://tracker.example.com/s.png)")
