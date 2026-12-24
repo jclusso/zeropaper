@@ -3,6 +3,10 @@
 # it happens, also closes its open Action Cable connections, so live updates
 # stop with it.
 class Session < ApplicationRecord
+  # Browsers keep cookies per host, not per port, so each git worktree needs a
+  # name of its own. The suffix is empty everywhere else.
+  COOKIE = "session_id#{ENV["OFFSHOOT_SUFFIX"]}".freeze
+
   IDLE_TIMEOUT = 30.days
   # Activity is recorded at most this often, not on every request.
   ACTIVITY_INTERVAL = 1.hour

@@ -43,6 +43,9 @@ gem "image_processing", "~> 2.3"
 gem "ruby-vips", "~> 2.3", require: false
 
 group :development, :test do
+  # Gives each git worktree its own databases, files, port and session cookie
+  gem "offshoot"
+
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
 
