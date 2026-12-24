@@ -56,7 +56,8 @@ module DocumentsHelper
   ReviewItem = Struct.new(:key, :icon, :tone, :message, :actions, keyword_init: true)
 
   # Everything on a document that wants attention, as one list for the review
-  # bar: review reasons with their fixes, plus notes such as turned pages.
+  # bar: review reasons with their fixes, plus turned pages while the document
+  # is being reviewed.
   def review_items(document)
     return [] if document.processing?
 
@@ -95,7 +96,7 @@ module DocumentsHelper
         actions: button_to(document_review_path(document), class: "btn-secondary btn-sm") { safe_join([ icon(:check, class: "size-3.5"), " Looks good" ]) })
     end
 
-    if (pages = rotated_pages(document)).any?
+    if document.needs_review? && (pages = rotated_pages(document)).any?
       restore = button_to("Restore original", document_original_restoration_path(document), params: { version: document.checksum }, class: "btn-danger btn-sm",
         form: { data: { turbo_confirm: "Restore the file as it was uploaded? This also undoes any page removals, and the document is read again.",
                         turbo_confirm_title: "Restore Original?", turbo_confirm_button: "Restore" } })

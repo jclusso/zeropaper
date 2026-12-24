@@ -96,7 +96,8 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
 
   test "pages turned upright are announced in current page numbers" do
     document = ingest(text_pdf("One", "Two", "Three"), filename: "turned.pdf")
-    document.update!(page_count: 2, status: "ready", page_record: { "map" => [ 1, 3 ], "rotated" => { "3" => 180 } })
+    document.update!(page_count: 2, status: "ready", needs_review: true, review_reasons: %w[always],
+      page_record: { "map" => [ 1, 3 ], "rotated" => { "3" => 180 } })
     document.original_file.attach(io: StringIO.new(text_pdf("One", "Two", "Three")), filename: "turned.pdf", content_type: "application/pdf")
 
     get document_path(document)

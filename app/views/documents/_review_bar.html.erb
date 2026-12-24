@@ -1,8 +1,7 @@
 <%# locals: (document:) %>
 <% items = review_items(document) %>
-<% to_review = items.reject { |item| item.key == "rotated" } %>
 <% if items.any? %>
-  <section id="<%= dom_id(document, :review) %>" class="border-b border-border <%= to_review.any? || document.needs_review? ? "bg-warning/[0.06]" : "bg-strong-accent/[0.05]" %>"
+  <section id="<%= dom_id(document, :review) %>" class="border-b border-border bg-warning/[0.06]"
     data-controller="disclosure" data-disclosure-key-value="<%= dom_id(document, :review) %>">
     <% heading = capture do %>
       <%= icon(document.needs_review? ? :inbox : :info, class: "size-4 shrink-0 #{document.needs_review? ? "text-warning" : "text-strong-accent"}") %>

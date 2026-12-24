@@ -19,6 +19,15 @@
           <span class="font-medium">Original upload</span>
           <span class="text-xs muted"><%= upload.filename %>, exactly as it was added.</span>
         <% end %>
+        <%# PDFs restore from the Pages dialog, which images do not have. %>
+        <% if document.image? && document.original_file.attached? %>
+          <%= button_to document_original_restoration_path(document), params: { version: document.checksum }, class: "menu-item flex-col items-start gap-0.5", form_class: "contents",
+                form: { data: { turbo_confirm: "Restore the image as it was uploaded? It is read again.",
+                                turbo_confirm_title: "Restore Original?", turbo_confirm_button: "Restore" } } do %>
+            <span class="font-medium text-danger">Restore original</span>
+            <span class="text-xs muted">Undo turning the image upright.</span>
+          <% end %>
+        <% end %>
       </el-menu>
     </el-dropdown>
   <% end %>

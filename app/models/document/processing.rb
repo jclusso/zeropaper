@@ -236,6 +236,7 @@ module Document::Processing
     # document, private or not.
     def fix_orientation(path)
       return :skipped unless (pdf? || image?) && settings.auto_rotate_pages?
+      return "Left as uploaded" if page_record["keep_orientation"]
 
       rotations = pdf? ? Orientation.pdf_rotations(path, page_count.to_i) : { 1 => Orientation.image_rotation(path) }.compact
       return "All pages upright" if rotations.empty?
