@@ -77,9 +77,8 @@ module Archive
 
     private
       # Opens the zip once its directory is within the limits, so nothing is
-      # read from an archive that would expand past them. rubyzip does not
-      # hold entries to their declared sizes when streaming, so every read
-      # goes through each_chunk, which does.
+      # read from an archive that would expand past them. Every read goes
+      # through each_chunk, which holds entries to their declared sizes.
       def open
         raise TooLarge, "This backup has more than #{MAX_ENTRIES.to_fs(:delimited)} files." if Zip::File.count_entries(@path) > MAX_ENTRIES
 
@@ -303,6 +302,8 @@ module Archive
           end
         end
         raise InvalidArchive, "#{entry.name} is damaged." unless size == entry.size && crc == entry.crc
+      rescue Zip::EntrySizeError
+        raise InvalidArchive, "#{entry.name} is damaged."
       end
   end
 end

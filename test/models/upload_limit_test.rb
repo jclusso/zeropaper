@@ -34,6 +34,17 @@ class UploadLimitTest < ActiveSupport::TestCase
     end
   end
 
+  test "a Word file that unzips past the sizes it declares is refused" do
+    with_zip("word/document.xml" => "0" * 5.megabytes) do |path|
+      # The directory's uncompressed size field, 24 bytes into its record.
+      bytes = File.binread(path)
+      bytes[bytes.index("PK\x01\x02".b) + 24, 4] = [ 10 ].pack("V")
+      File.binwrite(path, bytes)
+
+      assert_raises(Zip::EntrySizeError) { NativeText.extract(path, NativeText::WORD_TYPE) }
+    end
+  end
+
   test "a spreadsheet that unzips past four times the limit is not parsed" do
     with_zip("xl/worksheets/sheet1.xml" => "0" * 5.megabytes) do |path|
       Roo::Spreadsheet.expects(:open).never

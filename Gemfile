@@ -71,7 +71,7 @@ gem "webauthn", "~> 3.5"
 gem "httpx", "~> 1.9"
 gem "roo", "~> 4.0"
 gem "docx", "~> 0.13"
-gem "rubyzip", "~> 3.7"
+gem "rubyzip", "~> 3.9"
 gem "commonmarker", "~> 3.0"
 
 group :test do
