@@ -38,6 +38,16 @@ class MessagesHelperTest < ActionView::TestCase
     refute_includes html, "&lt;a"
   end
 
+  test "an escaped marker stays text instead of becoming a citation" do
+    cited = document_with_text("Paid", title: "Receipt")
+    message = Message.new(content: "Ticket \\[##{cited.id}\\] and \\[#0\\], paid [##{cited.id}].")
+
+    html = render_answer(message)
+
+    assert_includes html, "Ticket [##{cited.id}] and [#0], paid"
+    assert_equal 1, html.scan("citation-marker").size
+  end
+
   test "citations of documents that may not be shown are dropped without using a number" do
     secret = document_with_text("Private", private: true)
     shown = document_with_text("Shown", title: "Shown")
