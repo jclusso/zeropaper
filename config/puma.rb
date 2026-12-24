@@ -36,7 +36,16 @@ plugin :tmp_restart
 
 # Run the Solid Queue supervisor inside of Puma for single-container installs
 # (Docker Compose). The Kamal deploy runs jobs in their own container instead.
-plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"] == "true"
+if ENV["SOLID_QUEUE_IN_PUMA"] == "true"
+  plugin :solid_queue
+
+  # Puma runs the plugin's stop hook only after every open request finishes. A
+  # long upload or download could use up Docker's stop timeout, and jobs killed
+  # with the container are marked failed instead of going back in the queue. So
+  # stop Solid Queue as soon as Puma begins to stop. Running the hook again
+  # later does nothing.
+  @config.events.register(:state) { |state| @config.events.fire_after_stopped! if state == :stop }
+end
 
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
