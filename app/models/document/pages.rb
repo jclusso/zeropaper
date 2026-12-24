@@ -103,7 +103,11 @@ module Document::Pages
   end
 
   def editable_pages?
-    pdf? && file.attached? && !status.in?(%w[pending processing])
+    pdf? && editable_file?
+  end
+
+  def editable_file?
+    file.attached? && !processing?
   end
 
   # Removes pages (current numbering). The upload is kept in original_file
@@ -146,14 +150,16 @@ module Document::Pages
 
   # Puts the upload back. The searchable PDF and thumbnail were made from
   # the edited pages, so they go too and processing makes new ones. The
-  # stored original becomes the file again, so nothing is uploaded.
+  # stored original becomes the file again, so nothing is uploaded. Pages
+  # that had been turned stay as uploaded, or processing would turn them
+  # again.
   def restore_original!(version: checksum)
-    raise EditRefused, "This document is still processing." unless editable_pages?
+    raise EditRefused, "This document is still processing." unless editable_file?
     raise EditRefused, "There is no original to restore." unless original_file.attached?
     raise EditRefused, STALE_EDIT unless version == checksum
 
     blob = original_file.blob
-    original_checksum, original_pages = blob.open { |copy| [ Digest::SHA256.file(copy.path).hexdigest, Pdf.page_count(copy.path) ] }
+    original_checksum, original_pages = blob.open { |copy| [ Digest::SHA256.file(copy.path).hexdigest, pdf? ? Pdf.page_count(copy.path) : 1 ] }
 
     swap_in(nil, version) do
       raise EditRefused, STALE_EDIT unless original_file.blob == blob
@@ -161,7 +167,8 @@ module Document::Pages
       self.file = blob
       self.original_file = nil
       self.archive_file = nil
-      update!(checksum: original_checksum, page_record: {}, page_count: original_pages)
+      keep_orientation = page_record["rotated"].present? || page_record["keep_orientation"]
+      update!(checksum: original_checksum, page_record: keep_orientation ? { "keep_orientation" => true } : {}, page_count: original_pages)
     end
     process_later(extract_metadata: false)
   end
@@ -215,7 +222,7 @@ module Document::Pages
     def swap_in(replacement, version)
       blobs = replacement ? replacement[:blobs] : {}
       with_lock do
-        raise EditRefused, STALE_EDIT unless editable_pages? && checksum == version
+        raise EditRefused, STALE_EDIT unless editable_file? && checksum == version
 
         blobs.each { |name, blob| public_send("#{name}=", blob) }
         yield

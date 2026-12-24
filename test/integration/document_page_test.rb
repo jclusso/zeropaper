@@ -129,13 +129,26 @@ class DocumentPageTest < ActionDispatch::IntegrationTest
     assert_equal %w[blank_pages], document.reload.review_reasons
   end
 
-  test "turned pages appear as a note in the bar" do
+  test "turned pages are noted only until the document is reviewed" do
     document = ready_document(page_count: 2, page_record: { "map" => [ 1, 2 ], "rotated" => { "2" => 180 } })
+    document.update_columns(needs_review: true, review_reasons: %w[always])
+
+    get document_path(document)
+    assert_select "[data-review-item=rotated] p", text: "Page 2 was turned upright."
+
+    post document_review_path(document)
+    get document_path(document)
+    assert_select "[data-review-item]", count: 0
+  end
+
+  test "a turned image can be restored from the download menu" do
+    document = ready_document
+    document.update_columns(content_type: "image/png", page_record: { "rotated" => { "1" => 270 } })
+    document.original_file.attach(io: StringIO.new("upload"), filename: "photo.png", content_type: "image/png")
 
     get document_path(document)
 
-    assert_select "span", text: "Note"
-    assert_select "[data-review-item=rotated] p", text: "Page 2 was turned upright."
+    assert_select "el-menu form[action=?] button", document_original_restoration_path(document), text: /Restore original/
   end
 
   test "the privacy chip says where a document may be sent" do

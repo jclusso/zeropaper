@@ -85,6 +85,37 @@ class Document::OrientationTest < ActiveSupport::TestCase
     assert_match "Electricity statement", document.content
   end
 
+  test "a restored photo is not turned again" do
+    document = ingest(sideways_png, filename: "photo.png")
+    uploaded_checksum = document.checksum
+    process(document)
+
+    document.restore_original!
+    process(document)
+
+    assert_equal uploaded_checksum, document.reload.checksum
+    assert_equal "Left as uploaded", document.step_state("orientation")["detail"]
+    refute document.original_file.attached?
+  end
+
+  test "a restored PDF is not turned again, even after its pages are edited" do
+    upright = text_canvas
+    document = ingest(scanned_pdf(upright, rotate(upright, 180)), filename: "statement.pdf")
+    uploaded_checksum = document.checksum
+    process(document)
+
+    document.restore_original!
+    process(document)
+    assert_equal uploaded_checksum, document.reload.checksum
+
+    document.remove_pages!([ 1 ])
+    process(document)
+    document.restore_original!
+    process(document)
+    assert_equal uploaded_checksum, document.reload.checksum
+    assert_equal 2, document.page_count
+  end
+
   test "private documents are turned locally" do
     configure_openai
     upright = text_canvas
