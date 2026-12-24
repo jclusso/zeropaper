@@ -61,18 +61,18 @@ group :development do
   gem "web-console"
 end
 
-gem "ruby_llm", "~> 2.1"
+gem "ruby_llm", "~> 2.2"
 gem "neighbor", "~> 1.2"
 gem "informers", "~> 1.3"
 gem "webauthn", "~> 3.5"
 gem "httpx", "~> 1.9"
-gem "roo", "~> 3.0"
+gem "roo", "~> 4.0"
 gem "docx", "~> 0.13"
 gem "rubyzip", "~> 3.7"
-gem "commonmarker", "~> 2.10"
+gem "commonmarker", "~> 3.0"
 
 group :test do
   gem "vcr", "~> 6.4"
-  gem "webmock", "~> 3.34"
+  gem "webmock", "~> 4.4"
   gem "mocha", "~> 3.1"
 end

@@ -90,6 +90,24 @@ class ResearchTest < ActiveSupport::TestCase
     assert_equal Research::MAX_TOOL_CALLS, chat.executed.size
   end
 
+  test "a model that keeps sending unreadable tool arguments is stopped" do
+    configure_openai
+    call = { type: "function_call", id: "fc_1", call_id: "call_1", name: "research--read_document", arguments: '{"id": oops', status: "completed" }
+    events = [
+      { type: "response.output_item.added", output_index: 0, item: call.merge(arguments: "") },
+      { type: "response.function_call_arguments.delta", output_index: 0, delta: call[:arguments] },
+      { type: "response.completed", response: { id: "resp_1", status: "completed", model: "gpt-5.6", output: [ call ], usage: { input_tokens: 1, output_tokens: 1 } } }
+    ]
+    stub_request(:post, "https://api.openai.com/v1/responses")
+      .to_return(status: 200, body: events.map { |event| "data: #{event.to_json}\n\n" }.join, headers: { "Content-Type" => "text/event-stream" })
+
+    @research.run
+
+    assert_equal "failed", @message.reload.status
+    assert_match "kept looking things up", @message.content
+    assert_requested :post, "https://api.openai.com/v1/responses", times: Research::MAX_TOOL_CALLS * 2
+  end
+
   test "without an AI key the answer fails with an explanation and nothing is sent" do
     Setting.instance.update!(ai_enabled: false)
 

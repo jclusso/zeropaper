@@ -16,6 +16,14 @@ class NativeTextTest < ActiveSupport::TestCase
     end
   end
 
+  test "reads Excel sheets whose listed path starts with ./" do
+    [ "worksheets/sheet1.xml", "./worksheets/sheet1.xml" ].each do |target|
+      with_file(xlsx("Rent", target: target), ".xlsx") do |path|
+        assert_equal [ "## Budget\nRent\t1200" ], NativeText.extract(path, NativeText::SPREADSHEET_TYPES.first)
+      end
+    end
+  end
+
   test "reads Word documents" do
     with_file(docx("Lease agreement", "Monthly rent is due on the first."), ".docx") do |path|
       text = NativeText.extract(path, NativeText::WORD_TYPE).join
@@ -49,6 +57,24 @@ class NativeTextTest < ActiveSupport::TestCase
         file.flush
         yield file.path
       end
+    end
+
+    # A minimal Excel file with one sheet, listed in the workbook as +target+.
+    def xlsx(label, target:)
+      office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+      sheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+      buffer = Zip::OutputStream.write_buffer do |zip|
+        {
+          "xl/workbook.xml" => %(<workbook xmlns="#{sheet}" xmlns:r="#{office}"><sheets><sheet name="Budget" sheetId="1" r:id="rId1"/></sheets></workbook>),
+          "xl/_rels/workbook.xml.rels" => %(<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="#{office}/worksheet" Target="#{target}"/></Relationships>),
+          "xl/styles.xml" => %(<styleSheet xmlns="#{sheet}"/>),
+          "xl/worksheets/sheet1.xml" => %(<worksheet xmlns="#{sheet}"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>#{label}</t></is></c><c r="B1"><v>1200</v></c></row></sheetData></worksheet>)
+        }.each do |name, xml|
+          zip.put_next_entry(name)
+          zip.write xml
+        end
+      end
+      buffer.string
     end
 
     # A minimal Word file with the parts every real one has.

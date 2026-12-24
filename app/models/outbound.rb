@@ -78,15 +78,15 @@ class Outbound
   end
 
   # A longer timeout suits requests that take longer by nature, such as
-  # reading many pages.
-  def chat(task, timeout: REQUEST_TIMEOUT)
+  # reading many pages. Pass the schema for a structured answer.
+  def chat(task, timeout: REQUEST_TIMEOUT, schema: nil)
     settings = Setting.instance
     unless settings.task_configured?(task)
       raise NotConfiguredError, "Choose a provider and model for “#{Setting::TASKS.fetch(task.to_s)}” under AI tasks in Settings to use this."
     end
 
     authorize!
-    settings.provider_for(task).chat(model: settings.model_for(task), timeout: timeout).tap { |chat| authorize_every_request(chat.provider.connection, task) }
+    settings.provider_for(task).chat(model: settings.model_for(task), timeout: timeout, schema: schema).tap { |chat| authorize_every_request(chat.provider.connection, task) }
   end
 
   # Reads a file with a dedicated OCR model, such as Mistral Document OCR.
