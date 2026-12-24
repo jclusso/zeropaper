@@ -69,6 +69,26 @@ class AIProviderTest < ActiveSupport::TestCase
     assert_not_requested :any, %r{api\.openai\.com}
   end
 
+  test "DeepSeek is asked for details through the API that enforces a schema" do
+    configure_openai
+    deepseek = AIProvider.create!(kind: "deepseek", api_key: "sk-test-deepseek")
+    Setting.instance.update!(extraction_provider: deepseek, extraction_model: "deepseek-flash")
+    document = ingest(BILL_TEXT, filename: "bill.txt")
+    details = { title: "Electricity Bill", document_date: "2026-03-14", correspondent: "Acme Power", document_type: "Invoice", tags: [], summary: "Amount due $87.40.", confidence: 0.9 }
+    stub_request(:post, "https://api.deepseek.com/responses").to_return(status: 200, headers: { "Content-Type" => "application/json" }, body: {
+      id: "resp_1", status: "completed", model: "deepseek-flash",
+      output: [ { type: "message", role: "assistant", content: [ { type: "output_text", text: details.to_json } ] } ],
+      usage: { input_tokens: 1, output_tokens: 1 }
+    }.to_json)
+
+    process(document)
+
+    assert_equal "ready", document.status
+    assert_equal "Electricity Bill", document.title
+    assert_equal "ai", document.metadata_source
+    assert_requested(:post, "https://api.deepseek.com/responses") { |request| JSON.parse(request.body).dig("text", "format", "type") == "json_schema" }
+  end
+
   test "each task uses its own provider" do
     openai = configure_openai
     anthropic = AIProvider.create!(kind: "anthropic", api_key: TestKeys::ANTHROPIC)

@@ -1,8 +1,8 @@
 module MessagesHelper
   CITATION = /\[#(\d+)\]/
   REPEATED_CITATION = /(\[#(\d+)\])(?:\s*\[#\2\])+/
-  # A tag is matched whole so markers in attributes, such as a heading
-  # anchor's label, stay text. The space before a marker is taken with it.
+  # A tag is matched whole so markers in attributes, such as a link's
+  # title, stay text. The space before a marker is taken with it.
   TAG_OR_CITATION = /<[^>]*>|\s*\[#(\d+)\]/
   # Keeps a marker on the line of the word it follows.
   WORD_JOINER = "⁠".freeze

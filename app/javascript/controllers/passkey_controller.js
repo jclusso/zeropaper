@@ -20,7 +20,8 @@ export default class extends Controller {
   async register() {
     const start = { current_password: this.hasPasswordTarget ? this.passwordTarget.value : "" }
     await this.run(async (options) => {
-      const credential = await navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options) })
+      // Not every browser closes its prompt at options.timeout, so the signal does.
+      const credential = await navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options), signal: AbortSignal.timeout(options.timeout) })
       return { credential: credential.toJSON(), name: this.hasNameTarget ? this.nameTarget.value : "" }
     }, start)
   }
@@ -33,7 +34,7 @@ export default class extends Controller {
       const result = await this.post(this.urlValue, body)
       Turbo.visit(result.location)
     } catch (error) {
-      if (error.name !== "NotAllowedError" && error.name !== "AbortError") this.showError(error.message)
+      if (!["NotAllowedError", "AbortError", "TimeoutError"].includes(error.name)) this.showError(error.message)
     }
   }
 

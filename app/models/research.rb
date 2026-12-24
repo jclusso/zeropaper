@@ -16,6 +16,7 @@ class Research
   # has, and the answer says the research was cut short.
   MAX_TOOL_CALLS = 20
   TOOL_LIMIT_NOTE = "_Research stopped after #{MAX_TOOL_CALLS} lookups, so this answer may be incomplete._".freeze
+  TOOL_LIMIT_ERROR = "the model kept looking things up after #{MAX_TOOL_CALLS} lookups".freeze
 
   class ToolLimitExceeded < StandardError; end
 
@@ -36,13 +37,14 @@ class Research
       .chat(:research)
       .with_instructions(instructions)
       .with_tools(*tools)
+      .with_tool_options(rounds: MAX_TOOL_CALLS * 2)
     load_history(chat)
     chat.before_tool_call do |tool_call|
       count_tool_call(chat, tool_call)
       message.add_step!(step_label(tool_call))
     end
 
-    response = chat.ask(question) { |chunk| message.append!(chunk.content) }
+    response = ask(chat)
 
     content = response.content.to_s
     content = [ content.presence, TOOL_LIMIT_NOTE ].compact.join("\n\n") if tool_limit_reached?
@@ -79,6 +81,15 @@ class Research
   end
 
   private
+    # RubyLLM answers a call whose arguments it cannot read by itself, without
+    # before_tool_call, so count_tool_call never sees those. The limit on
+    # rounds stops a model that keeps sending them.
+    def ask(chat)
+      chat.ask(question) { |chunk| message.append!(chunk.content) }
+    rescue RubyLLM::ToolRoundLimitError
+      raise ToolLimitExceeded, TOOL_LIMIT_ERROR
+    end
+
     # Counts each call. The one that reaches the limit still runs, then the
     # model may not call tools anymore. Calls it makes regardless are refused,
     # and a model that keeps calling is stopped.
@@ -86,7 +97,7 @@ class Research
       @tool_calls += 1
       chat.with_tool_options(choice: :none) if @tool_calls == MAX_TOOL_CALLS
       @refused_tool_calls << tool_call.id if @tool_calls > MAX_TOOL_CALLS
-      raise ToolLimitExceeded, "the model kept looking things up after #{MAX_TOOL_CALLS} lookups" if @tool_calls > MAX_TOOL_CALLS * 2
+      raise ToolLimitExceeded, TOOL_LIMIT_ERROR if @tool_calls > MAX_TOOL_CALLS * 2
     end
 
     def conversation

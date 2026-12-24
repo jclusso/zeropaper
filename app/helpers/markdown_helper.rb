@@ -7,8 +7,15 @@ module MarkdownHelper
   # escaped by Commonmarker. Images become their alt text, because loading one
   # would tell its host that the page was opened; links stay clickable but
   # pass on nothing. A block can rewrite the HTML before it is sanitized.
+  #
+  # github_pre_lang keeps a code block's language, which the text controls, out
+  # of the class attribute, where it could name any of our CSS classes.
+  # escaped_char_spans keeps an escaped \[#123\] from reading as a citation.
   def render_markdown(text, hardbreaks: false, autolink: false)
-    html = Commonmarker.to_html(text.to_s, options: { render: { unsafe: false, hardbreaks: hardbreaks }, extension: { table: true, strikethrough: true, autolink: autolink } })
+    html = Commonmarker.to_html(text.to_s, options: {
+      render: { unsafe: false, hardbreaks: hardbreaks, github_pre_lang: true, escaped_char_spans: true },
+      extension: { table: true, strikethrough: true, autolink: autolink }
+    })
     fragment = Nokogiri::HTML5.fragment(html)
     fragment.css("img").each do |image|
       alt = image["alt"].to_s.squish

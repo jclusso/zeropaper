@@ -66,17 +66,22 @@ class Document::OrientationTest < ActiveSupport::TestCase
   end
 
   test "a sideways photo is turned upright" do
-    image = Dir.mktmpdir do |dir|
-      sideways = File.join(dir, "sideways.png")
-      ImageProcessing::Vips.source(png(text_canvas, dir)).rotate(90).call(destination: sideways)
-      File.binread(sideways)
-    end
-    document = ingest(image, filename: "photo.png")
+    document = ingest(sideways_png, filename: "photo.png")
 
     process(document)
 
     assert_equal({ "1" => 270 }, document.page_record["rotated"])
     document.file.open { |file| assert_nil Orientation.image_rotation(file.path) }
+    assert_match "Electricity statement", document.content
+  end
+
+  test "a sideways photo is turned upright when its name says another format" do
+    document = ingest(sideways_png, filename: "photo.jpg")
+
+    process(document)
+
+    assert_equal({ "1" => 270 }, document.page_record["rotated"])
+    assert_equal "image/png", document.file.content_type
     assert_match "Electricity statement", document.content
   end
 
@@ -99,6 +104,14 @@ class Document::OrientationTest < ActiveSupport::TestCase
           image = BlankPages::Gray.read(File.join(dir, "page.pgm"))
           PdfFactory::Canvas.new(image.width, image.height).tap { |canvas| canvas.pixels.replace(image.pixels) }
         end
+      end
+    end
+
+    def sideways_png
+      Dir.mktmpdir do |dir|
+        sideways = File.join(dir, "sideways.png")
+        ImageProcessing::Vips.source(png(text_canvas, dir)).rotate(90).call(destination: sideways)
+        File.binread(sideways)
       end
     end
 

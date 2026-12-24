@@ -53,8 +53,7 @@ module BlankPages
         end
 
         response = Outbound.for(@document)
-          .chat(:vision)
-          .with_schema(SCHEMA)
+          .chat(:vision, schema: SCHEMA)
           .ask(prompt(unclear, shown), with: images)
         answers = response.parsed.fetch("pages").to_h { |answer| [ answer["page"].to_i, answer["blank"] ] }
 

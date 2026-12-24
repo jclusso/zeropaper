@@ -26,9 +26,9 @@ module Authentication
     end
 
     def find_session_by_cookie
-      return unless (id = cookies.signed[:session_id])
+      return unless (id = cookies.signed[Session::COOKIE])
 
-      Session.resume(id).tap { |session| cookies.delete(:session_id) unless session }
+      Session.resume(id).tap { |session| cookies.delete(Session::COOKIE) unless session }
     end
 
     def request_authentication
@@ -43,7 +43,7 @@ module Authentication
     def start_new_session_for(user)
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
         Current.session = session
-        cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax, secure: secure_cookies? }
+        cookies.signed.permanent[Session::COOKIE] = { value: session.id, httponly: true, same_site: :lax, secure: secure_cookies? }
       end
     end
 
@@ -53,7 +53,7 @@ module Authentication
 
     def terminate_session
       Current.session.destroy
-      cookies.delete(:session_id)
+      cookies.delete(Session::COOKIE)
       session.delete(:passkey_registration_challenge)
       session.delete(:passkey_authentication_challenge)
     end

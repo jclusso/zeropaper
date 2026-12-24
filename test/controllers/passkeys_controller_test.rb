@@ -75,6 +75,13 @@ class PasskeysControllerTest < ActionDispatch::IntegrationTest
     assert_equal 0, @user.passkeys.count
   end
 
+  test "the browser's prompt closes before the registration challenge expires" do
+    post passkeys_challenge_path, params: { current_password: "password" }, as: :json
+
+    assert_equal 4.minutes.in_milliseconds, response.parsed_body["timeout"]
+    assert_operator response.parsed_body["timeout"], :<, PasskeysController::CHALLENGE_TTL.in_milliseconds
+  end
+
   test "a registration challenge works only once" do
     post passkeys_challenge_path, params: { current_password: "password" }, as: :json
     credential = fake_credential(response.parsed_body["challenge"])

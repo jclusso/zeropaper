@@ -4,7 +4,7 @@ class ApplicationCable::ConnectionTest < ActionCable::Connection::TestCase
   setup { @session = users(:one).sessions.create! }
 
   test "connects with a signed-in session, identified by user and session" do
-    cookies.signed[:session_id] = @session.id
+    cookies.signed[Session::COOKIE] = @session.id
 
     connect
 
@@ -17,7 +17,7 @@ class ApplicationCable::ConnectionTest < ActionCable::Connection::TestCase
   end
 
   test "refuses an idle session and ends it" do
-    cookies.signed[:session_id] = @session.id
+    cookies.signed[Session::COOKIE] = @session.id
 
     travel Session::IDLE_TIMEOUT + 1.minute do
       assert_reject_connection { connect }
@@ -26,7 +26,7 @@ class ApplicationCable::ConnectionTest < ActionCable::Connection::TestCase
   end
 
   test "refuses a session that has been signed out" do
-    cookies.signed[:session_id] = @session.id
+    cookies.signed[Session::COOKIE] = @session.id
     @session.destroy
 
     assert_reject_connection { connect }
