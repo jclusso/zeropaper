@@ -76,6 +76,6 @@ gem "commonmarker", "~> 3.0"
 
 group :test do
   gem "vcr", "~> 6.4"
-  gem "webmock", "~> 4.4"
+  gem "webmock", "~> 5.0"
   gem "mocha", "~> 3.1"
 end
