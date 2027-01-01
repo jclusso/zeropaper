@@ -64,7 +64,7 @@ group :development do
   gem "web-console"
 end
 
-gem "ruby_llm", "~> 2.2"
+gem "ruby_llm", "~> 2.3"
 gem "neighbor", "~> 1.2"
 gem "informers", "~> 1.3"
 gem "webauthn", "~> 3.5"
